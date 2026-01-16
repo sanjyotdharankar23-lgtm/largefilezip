@@ -1,0 +1,39 @@
+name: deploy-adding-zip-pipeline
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Select environment
+        required: true
+        type: choice
+        default: feature/sbx
+        options:
+          - feature/sbx
+          - develop
+
+jobs:
+  build-and-upload:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      - name: Run packaging script
+        env:
+          S3_BUCKET: my-bucket-name-${{ inputs.environment }}
+        run: |
+          chmod +x ci/github-actions/adding-zip.sh
+          ./ci/github-actions/adding-zip.sh
